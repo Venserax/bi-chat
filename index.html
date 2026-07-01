@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BI Assistent – Mercedes-Benz UsedParts</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --blue: #0078d4;
+    --blue-dark: #005a9e;
+    --blue-light: #e8f3fb;
+    --blue-mid: #cce4f6;
+    --white: #ffffff;
+    --bg: #f5f6f8;
+    --surface: #ffffff;
+    --border: #e0e4ea;
+    --text: #1a1a1a;
+    --text-dim: #6b7280;
+    --user-bubble: #0078d4;
+    --bot-bubble: #f0f4f8;
+    --radius: 12px;
+    --font: 'Segoe UI', system-ui, sans-serif;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font);
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  header {
+    background: var(--white);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-shrink: 0;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+  }
+
+  .logo-ring {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: var(--blue);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .logo-ring svg { width: 20px; height: 20px; }
+
+  .header-title {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .header-sub {
+    font-size: 11px;
+    color: var(--text-dim);
+    margin-top: 1px;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+  }
+
+  .status-pill {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: #e8f5e9;
+    border: 1px solid #a5d6a7;
+    border-radius: 20px;
+    padding: 4px 10px;
+    font-size: 11px;
+    color: #2e7d32;
+    font-weight: 500;
+  }
+
+  .status-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #4caf50;
+  }
+
+  #chat {
+    flex: 1;
+    overflow-y: auto;
+    padding: 24px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    scroll-behavior: smooth;
+  }
+
+  #chat::-webkit-scrollbar { width: 4px; }
+  #chat::-webkit-scrollbar-track { background: transparent; }
+  #chat::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+  .welcome {
+    text-align: center;
+    padding: 40px 20px;
+    color: var(--text-dim);
+  }
+
+  .welcome-icon {
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    background: var(--blue-light);
+    border: 2px solid var(--blue-mid);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 16px;
+  }
+
+  .welcome h2 {
+    font-size: 17px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 8px;
+  }
+
+  .welcome p {
+    font-size: 14px;
+    line-height: 1.6;
+    max-width: 340px;
+    margin: 0 auto;
+    color: var(--text-dim);
+  }
+
+  .examples {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 20px;
+    max-width: 380px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  .example-btn {
+    background: var(--white);
+    border: 1px solid var(--border);
+    color: var(--blue);
+    padding: 10px 16px;
+    border-radius: var(--radius);
+    font-size: 13px;
+    cursor: pointer;
+    text-align: left;
+    transition: all 0.15s;
+    font-family: var(--font);
+  }
+
+  .example-btn:hover {
+    border-color: var(--blue);
+    background: var(--blue-light);
+  }
+
+  .msg {
+    display: flex;
+    gap: 10px;
+    max-width: 720px;
+    width: 100%;
+    align-self: flex-start;
+    animation: fadeIn 0.2s ease;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .msg.user {
+    align-self: flex-end;
+    flex-direction: row-reverse;
+  }
+
+  .avatar {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 700;
+    margin-top: 2px;
+  }
+
+  .msg.user .avatar {
+    background: var(--blue);
+    color: white;
+  }
+
+  .msg.bot .avatar {
+    background: var(--blue-light);
+    border: 1px solid var(--blue-mid);
+    color: var(--blue);
+  }
+
+  .bubble {
+    padding: 12px 16px;
+    border-radius: var(--radius);
+    font-size: 14px;
+    line-height: 1.6;
+    max-width: calc(100% - 42px);
+  }
+
+  .msg.user .bubble {
+    background: var(--blue);
+    color: white;
+    border-bottom-right-radius: 4px;
+  }
+
+  .msg.bot .bubble {
+    background: var(--white);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-bottom-left-radius: 4px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+  }
+
+  .msg-time {
+    font-size: 10px;
+    color: var(--text-dim);
+    margin-top: 4px;
+    padding: 0 4px;
+  }
+
+  .msg.user .msg-time { text-align: right; }
+
+  .typing .bubble { padding: 14px 18px; }
+
+  .dots {
+    display: flex;
+    gap: 4px;
+    align-items: center;
+    height: 16px;
+  }
+
+  .dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--blue);
+    animation: bounce 1.2s infinite;
+    opacity: 0.5;
+  }
+
+  .dot:nth-child(2) { animation-delay: 0.2s; }
+  .dot:nth-child(3) { animation-delay: 0.4s; }
+
+  @keyframes bounce {
+    0%, 60%, 100% { transform: translateY(0); opacity: 0.5; }
+    30% { transform: translateY(-6px); opacity: 1; }
+  }
+
+  footer {
+    background: var(--white);
+    border-top: 1px solid var(--border);
+    padding: 16px;
+    flex-shrink: 0;
+    box-shadow: 0 -1px 4px rgba(0,0,0,0.04);
+  }
+
+  .input-row {
+    display: flex;
+    gap: 10px;
+    align-items: flex-end;
+    max-width: 720px;
+    margin: 0 auto;
+  }
+
+  #input {
+    flex: 1;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    color: var(--text);
+    font-family: var(--font);
+    font-size: 14px;
+    padding: 12px 16px;
+    resize: none;
+    outline: none;
+    min-height: 46px;
+    max-height: 120px;
+    line-height: 1.5;
+    transition: border-color 0.15s;
+  }
+
+  #input:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(0,120,212,0.1); }
+  #input::placeholder { color: var(--text-dim); }
+
+  #send {
+    width: 46px;
+    height: 46px;
+    border-radius: var(--radius);
+    background: var(--blue);
+    border: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: all 0.15s;
+  }
+
+  #send:hover { background: var(--blue-dark); }
+  #send:active { transform: scale(0.97); }
+  #send:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+  .footer-hint {
+    text-align: center;
+    font-size: 11px;
+    color: var(--text-dim);
+    margin-top: 8px;
+    max-width: 720px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo-ring">
+    <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8">
+      <circle cx="12" cy="12" r="9"/>
+      <path d="M12 3L12 12L17 7"/>
+      <path d="M12 3L12 12L7 7"/>
+    </svg>
+  </div>
+  <div>
+    <div class="header-title">BI Assistent</div>
+    <div class="header-sub">Mercedes-Benz UsedParts · Vertriebsdaten</div>
+  </div>
+  <div class="status-pill">
+    <div class="status-dot"></div>
+    Online
+  </div>
+</header>
+
+<div id="chat">
+  <div class="welcome" id="welcome">
+    <div class="welcome-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#0078d4" stroke-width="1.5" width="28" height="28">
+        <path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/>
+      </svg>
+    </div>
+    <h2>Vertriebsdaten auf Anfrage</h2>
+    <p>Stelle eine Frage zu Umsatz, Kategorien, Ländern oder Aufträgen – der Assistent generiert die passende Abfrage automatisch.</p>
+    <div class="examples">
+      <button class="example-btn" onclick="useExample(this)">Wie war der Online Umsatz gestern?</button>
+      <button class="example-btn" onclick="useExample(this)">Vergleiche den Umsatz 2024 mit 2025</button>
+      <button class="example-btn" onclick="useExample(this)">Top 5 Kategorien nach Umsatz</button>
+      <button class="example-btn" onclick="useExample(this)">Wie hoch war der Online Umsatz der Schweiz in 2025?</button>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <div class="input-row">
+    <textarea id="input" placeholder="Stelle eine Frage zu den Vertriebsdaten..." rows="1"></textarea>
+    <button id="send" onclick="sendMessage()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" width="18" height="18">
+        <line x1="22" y1="2" x2="11" y2="13"/>
+        <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+      </svg>
+    </button>
+  </div>
+  <div class="footer-hint">Daten aus dem Vertriebsbericht · Powered by Azure OpenAI</div>
+</footer>
+
+<script>
+  const WEBHOOK_URL = 'https://playground.n8n.app.corpintra.net/webhook/bi-frage';
+  const POLL_URL = 'https://playground.n8n.app.corpintra.net/webhook/bi-status';
+
+  let isWaiting = false;
+  let currentSessionId = null;
+  let pollInterval = null;
+
+  const chat = document.getElementById('chat');
+  const input = document.getElementById('input');
+  const sendBtn = document.getElementById('send');
+  const welcome = document.getElementById('welcome');
+
+  input.addEventListener('input', () => {
+    input.style.height = 'auto';
+    input.style.height = Math.min(input.scrollHeight, 120) + 'px';
+  });
+
+  input.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      sendMessage();
+    }
+  });
+
+  function useExample(btn) {
+    input.value = btn.textContent;
+    input.focus();
+  }
+
+  function now() {
+    return new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+  }
+
+  function addMessage(text, type) {
+    if (welcome) welcome.style.display = 'none';
+
+    const msg = document.createElement('div');
+    msg.className = `msg ${type}`;
+
+    const avatar = document.createElement('div');
+    avatar.className = 'avatar';
+    avatar.textContent = type === 'user' ? 'DU' : 'BI';
+
+    const right = document.createElement('div');
+
+    const bubble = document.createElement('div');
+    bubble.className = 'bubble';
+    bubble.textContent = text;
+
+    const time = document.createElement('div');
+    time.className = 'msg-time';
+    time.textContent = now();
+
+    right.appendChild(bubble);
+    right.appendChild(time);
+    msg.appendChild(avatar);
+    msg.appendChild(right);
+    chat.appendChild(msg);
+    chat.scrollTop = chat.scrollHeight;
+    return bubble;
+  }
+
+  function addTyping() {
+    if (welcome) welcome.style.display = 'none';
+    const msg = document.createElement('div');
+    msg.className = 'msg bot typing';
+    msg.id = 'typing';
+
+    const avatar = document.createElement('div');
+    avatar.className = 'avatar';
+    avatar.textContent = 'BI';
+
+    const bubble = document.createElement('div');
+    bubble.className = 'bubble';
+    bubble.innerHTML = '<div class="dots"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>';
+
+    msg.appendChild(avatar);
+    msg.appendChild(bubble);
+    chat.appendChild(msg);
+    chat.scrollTop = chat.scrollHeight;
+  }
+
+  function removeTyping() {
+    const t = document.getElementById('typing');
+    if (t) t.remove();
+  }
+
+  async function sendMessage() {
+    const text = input.value.trim();
+    if (!text || isWaiting) return;
+
+    isWaiting = true;
+    sendBtn.disabled = true;
+    addMessage(text, 'user');
+    input.value = '';
+    input.style.height = 'auto';
+    addTyping();
+
+    try {
+      const res = await fetch(WEBHOOK_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ frage: text })
+      });
+
+      const data = await res.json();
+      currentSessionId = data.session_id;
+
+      if (!currentSessionId) throw new Error('Keine Session ID erhalten');
+
+      pollInterval = setInterval(pollStatus, 3000);
+
+    } catch (err) {
+      removeTyping();
+      addMessage('Verbindungsfehler. Bitte prüfe ob n8n erreichbar ist.', 'bot');
+      isWaiting = false;
+      sendBtn.disabled = false;
+    }
+  }
+
+  async function pollStatus() {
+    try {
+      const res = await fetch(`${POLL_URL}?session_id=${currentSessionId}`);
+      const data = await res.json();
+
+      if (data.status === 'fertig') {
+        clearInterval(pollInterval);
+        removeTyping();
+        addMessage(data.antwort, 'bot');
+        isWaiting = false;
+        sendBtn.disabled = false;
+        currentSessionId = null;
+      } else if (data.status === 'fehler') {
+        clearInterval(pollInterval);
+        removeTyping();
+        addMessage('Die Abfrage konnte nicht ausgeführt werden. Bitte versuche es erneut.', 'bot');
+        isWaiting = false;
+        sendBtn.disabled = false;
+        currentSessionId = null;
+      }
+    } catch (err) {
+      // Netzwerkfehler beim Poll → weitermachen
+    }
+  }
+</script>
+</body>
+</html>
