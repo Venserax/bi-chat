@@ -385,12 +385,18 @@
 </footer>
 
 <script>
-  const WEBHOOK_URL = 'https://playground.n8n.app.corpintra.net/webhook/bi-frage';
-  const POLL_URL = 'https://playground.n8n.app.corpintra.net/webhook/bi-status';
+  // WICHTIG: Live-n8n-Instanz (nicht mehr die alte Sandbox "playground...")
+  const WEBHOOK_URL = 'https://usedparts.n8n.app.corpintra.net/webhook/bi-frage';
+  const POLL_URL = 'https://usedparts.n8n.app.corpintra.net/webhook/bi-status';
+
+  // Muss exakt zur Header-Auth-Credential in n8n passen (Webhook-Nodes)
+  const API_KEY = 'mbusedparts2026';
 
   let isWaiting = false;
   let currentSessionId = null;
   let pollInterval = null;
+  let pollAttempts = 0;
+  const MAX_POLL_ATTEMPTS = 30; // ca. 90s bei 3s-Intervall, dann Client-seitiger Timeout
 
   const chat = document.getElementById('chat');
   const input = document.getElementById('input');
@@ -472,6 +478,17 @@
     if (t) t.remove();
   }
 
+  function stopWaiting() {
+    isWaiting = false;
+    sendBtn.disabled = false;
+    currentSessionId = null;
+    pollAttempts = 0;
+    if (pollInterval) {
+      clearInterval(pollInterval);
+      pollInterval = null;
+    }
+  }
+
   async function sendMessage() {
     const text = input.value.trim();
     if (!text || isWaiting) return;
@@ -486,47 +503,77 @@
     try {
       const res = await fetch(WEBHOOK_URL, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'x-api-key': API_KEY
+        },
         body: JSON.stringify({ frage: text })
       });
 
-      const data = await res.json();
-      currentSessionId = data.session_id;
+      if (!res.ok) {
+        throw new Error(`Server antwortete mit Status ${res.status}`);
+      }
 
+      const data = await res.json();
+
+      if (data.error) {
+        throw new Error(data.message || 'Unbekannter Fehler');
+      }
+
+      currentSessionId = data.session_id;
       if (!currentSessionId) throw new Error('Keine Session ID erhalten');
 
+      pollAttempts = 0;
       pollInterval = setInterval(pollStatus, 3000);
 
     } catch (err) {
       removeTyping();
-      addMessage('Verbindungsfehler. Bitte prüfe ob n8n erreichbar ist.', 'bot');
-      isWaiting = false;
-      sendBtn.disabled = false;
+      addMessage('Verbindungsfehler. Bitte prüfe ob n8n erreichbar ist. (' + err.message + ')', 'bot');
+      stopWaiting();
     }
   }
 
   async function pollStatus() {
+    pollAttempts++;
+
+    if (pollAttempts > MAX_POLL_ATTEMPTS) {
+      removeTyping();
+      addMessage('Zeitüberschreitung: Die Abfrage hat zu lange gedauert. Bitte versuche es erneut.', 'bot');
+      stopWaiting();
+      return;
+    }
+
     try {
-      const res = await fetch(`${POLL_URL}?session_id=${currentSessionId}`);
+      const res = await fetch(POLL_URL, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-api-key': API_KEY
+        },
+        body: JSON.stringify({ session_id: currentSessionId })
+      });
+
+      if (!res.ok) return; // stiller Retry beim nächsten Intervall
+
       const data = await res.json();
 
       if (data.status === 'fertig') {
-        clearInterval(pollInterval);
         removeTyping();
         addMessage(data.antwort, 'bot');
-        isWaiting = false;
-        sendBtn.disabled = false;
-        currentSessionId = null;
+        stopWaiting();
       } else if (data.status === 'fehler') {
-        clearInterval(pollInterval);
         removeTyping();
         addMessage('Die Abfrage konnte nicht ausgeführt werden. Bitte versuche es erneut.', 'bot');
-        isWaiting = false;
-        sendBtn.disabled = false;
-        currentSessionId = null;
+        stopWaiting();
+      } else if (data.status === 'nicht_gefunden') {
+        removeTyping();
+        addMessage('Die Anfrage konnte nicht gefunden werden. Bitte versuche es erneut.', 'bot');
+        stopWaiting();
       }
+      // status === 'warten' -> einfach weiter pollen, nichts tun
+
     } catch (err) {
-      // Netzwerkfehler beim Poll → weitermachen
+      // Netzwerkfehler beim Poll → weitermachen, nächster Intervall versucht es erneut
     }
   }
 </script>
