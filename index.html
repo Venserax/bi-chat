@@ -396,7 +396,7 @@
   let currentSessionId = null;
   let pollInterval = null;
   let pollAttempts = 0;
-  const MAX_POLL_ATTEMPTS = 30; // ca. 90s bei 3s-Intervall, dann Client-seitiger Timeout
+  const MAX_POLL_ATTEMPTS = 60; // ca. 3 Minuten bei 3s-Intervall, fängt SharePoint-Caching-Verzögerungen ab
 
   const chat = document.getElementById('chat');
   const input = document.getElementById('input');
@@ -565,12 +565,10 @@
         removeTyping();
         addMessage('Die Abfrage konnte nicht ausgeführt werden. Bitte versuche es erneut.', 'bot');
         stopWaiting();
-      } else if (data.status === 'nicht_gefunden') {
-        removeTyping();
-        addMessage('Die Anfrage konnte nicht gefunden werden. Bitte versuche es erneut.', 'bot');
-        stopWaiting();
       }
-      // status === 'warten' -> einfach weiter pollen, nichts tun
+      // status === 'warten' ODER 'nicht_gefunden' -> einfach weiter pollen
+      // ('nicht_gefunden' kann durch SharePoint-Caching-Verzögerung entstehen,
+      //  wenn das frisch angelegte Item noch nicht in der getAll-Abfrage sichtbar ist)
 
     } catch (err) {
       // Netzwerkfehler beim Poll → weitermachen, nächster Intervall versucht es erneut
